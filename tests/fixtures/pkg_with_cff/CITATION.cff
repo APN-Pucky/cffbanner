@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Example Package"
+version: "1.2.3"
+doi: 10.5281/zenodo.1234567
+authors:
+  - family-names: "Doe"
+    given-names: "Jane"
+    orcid: "https://orcid.org/0000-0000-0000-0000"

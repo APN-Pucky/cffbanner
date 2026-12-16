@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from email.utils import getaddresses
 from enum import Enum, auto
 from importlib.metadata import PackageNotFoundError, metadata
+import os
 import sys
 from typing import TextIO
 from types import ModuleType
@@ -17,12 +18,11 @@ from importlib.resources import files
 import warnings
 
 import yaml
-from cffconvert import Citation
 from collections.abc import Callable
 from textwrap import fill
 
+from cffconvert import Citation
 
-_registry: list[CitationBanner] = []
 _atexit_registered = False
 
 DEFAULT_BANNER_FORMAT = """\
@@ -32,11 +32,8 @@ Please cite this software:
 """
 
 def simple_banner(citation: CitationContext) -> str:
-    title = citation["title"]
-    message = citation["message"]
-    apalike = citation["apalike"]
-
-    return f"{title}\n\n{message}\n\n{apalike}"
+    """A minimal example formatter function, equivalent to DEFAULT_BANNER_FORMAT."""
+    return f"Please cite this software:\n\n{citation['apalike']}"
 
 @dataclass(frozen=True)
 class CustomBannerFormatter:
@@ -62,9 +59,7 @@ class CustomBannerFormatter:
 
 @dataclass(frozen=True, slots=True)
 class CitationBanner:
-    name : str
-    banner : str
-    mode: CitationMode
+    banner: str
     stream: TextIO | None = None # None is stderr too, but it may be redirected in course of programm running.
 
     def show(self) -> None:
@@ -81,6 +76,10 @@ class CitationMode(Enum):
     ARGPARSE = auto()
     NONE = auto()
 
+_registry: dict[CitationMode, dict[str, CitationBanner]] = {
+    mode: {} for mode in CitationMode
+}
+
 class CitationContext(dict):
     def __init__(self, citation: Citation, **kwargs):
         super().__init__(kwargs)
@@ -89,19 +88,33 @@ class CitationContext(dict):
     def __missing__(self, key):
         converter = getattr(self.citation, f"as_{key}", None)
         if converter is None:
-            raise KeyError(key)
+            warnings.warn(
+                f"No citation data available for placeholder {key!r}.",
+                stacklevel=2,
+            )
+            value = f"[missing citation field: {key}]"
+        else:
+            value = converter()
 
-        value = converter()
         self[key] = value
         return value
 
 
 BannerFormatter = str | Callable[[CitationContext], str]
 
+def _citations_disabled() -> bool:
+    """
+    Check env var NO_CITATION if automatic citation prints should be avoided.
+    """
+    return os.environ.get("NO_CITATION", "").lower() in {
+        "1", "true", "yes", "on"
+    }
+
 def show() -> None:
-    for citation in _registry:
-        if citation.mode == CitationMode.ATEXIT:
-            citation.show()
+    if _citations_disabled():
+        return
+    for citation in _registry[CitationMode.ATEXIT].values():
+        citation.show()
 
 def register_atexit() -> None:
     global _atexit_registered
@@ -111,6 +124,9 @@ def register_atexit() -> None:
         _atexit_registered = True
 
 def generate_cff(package: str) -> str | None:
+    """
+    Fallback if there is no CITATION.cff found.
+    """
     try:
         meta = metadata(package)
     except PackageNotFoundError:
@@ -150,7 +166,6 @@ def generate_cff(package: str) -> str | None:
 
     return yaml.safe_dump(cff, sort_keys=False)
 
-
 def register(
         package: str | ModuleType,
         citation_banner:str | None = None,
@@ -166,31 +181,46 @@ def register(
 
     if citation_banner is None:
         if citation_cff_string is None:
-            path = files(package).joinpath(citation_cff_filename)
-            if path.is_file():
+            try:
+                path = files(package).joinpath(citation_cff_filename)
+                found = path.is_file()
+            except (ModuleNotFoundError, TypeError, OSError):
+                found = False
+
+            if found:
                 # Parse and store in registry.
                 citation_cff_string = path.read_text(encoding="utf-8")
             else:
+                citation_cff_string = generate_cff(name)
+
+            if citation_cff_string is None:
                 warnings.warn(
                     f"No citation information found for {name!r}.",
                 stacklevel=2,
                 )
-                citation_cff_string = generate_cff(package)
-        citation = Citation(citation_cff_string)
+                # Nothing could be discovered: skip registration rather than
+                # crash the host application.
+                return
+
+        try:
+            citation = Citation(citation_cff_string)
+        except ValueError as error:
+            warnings.warn(
+                f"Could not parse citation information for {name!r}: {error}",
+                stacklevel=2,
+            )
+            return
+
         context = CitationContext(citation)
         if isinstance(citation_banner_format, str):
             citation_banner = citation_banner_format.format_map(context)
         else:
             citation_banner = citation_banner_format(context)
-        
 
-    banner = CitationBanner(
-        name = name,
-        banner = citation_banner,
-        mode = citation_mode
-    )
-    _registry.append(banner)
-    if citation_mode == CitationMode.IMMEDIATE:
+
+    banner = CitationBanner(banner=citation_banner)
+    _registry[citation_mode][name] = banner
+    if citation_mode == CitationMode.IMMEDIATE and not _citations_disabled():
         banner.show()
 
 def unregister(
@@ -202,13 +232,12 @@ def unregister(
     else:
         name = package if isinstance(package, str) else package.__name__
 
-    _registry[:] = [
-        banner for banner in _registry
-        if not (
-            (name is None or banner.name == name)
-            and (citation_mode is None or banner.mode == citation_mode)
-        )
-    ]
+    modes = [citation_mode] if citation_mode is not None else list(CitationMode)
+    for mode in modes:
+        if name is None:
+            _registry[mode].clear()
+        else:
+            _registry[mode].pop(name, None)
 
 
 class CitationAction(argparse.Action):
@@ -221,8 +250,9 @@ class CitationAction(argparse.Action):
         )
 
     def __call__(self, parser, namespace, values, option_string=None):
-        for citation in _registry:
-            citation.show()
+        for mode_registry in _registry.values():
+            for citation in mode_registry.values():
+                citation.show()
         unregister()
         parser.exit()
 
