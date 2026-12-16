@@ -22,6 +22,7 @@ from collections.abc import Callable
 from textwrap import fill
 
 from cffconvert import Citation
+from ruamel.yaml.error import YAMLError
 
 _atexit_registered = False
 
@@ -204,7 +205,7 @@ def register(
 
         try:
             citation = Citation(citation_cff_string)
-        except ValueError as error:
+        except (ValueError, YAMLError) as error:
             warnings.warn(
                 f"Could not parse citation information for {name!r}: {error}",
                 stacklevel=2,

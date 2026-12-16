@@ -25,7 +25,8 @@ classifiers = [
   "Programming Language :: Python :: Implementation :: PyPy",
 ]
 dependencies = [
-  "cffconvert"
+  "cffconvert",
+  "ruamel.yaml",
 ]
 
 [project.optional-dependencies]

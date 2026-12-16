@@ -298,10 +298,11 @@ def test_register_warns_and_skips_on_malformed_cff_content():
     assert cffbanner._registry[NONE] == {}
 
 
-def test_register_warns_and_skips_on_malformed_bundled_cff(tmp_path, monkeypatch):
-    """Same as above, but for a bundled CITATION.cff discovered via resources."""
+@pytest.mark.parametrize("content", ["title: Demo\n", "cff-version: 1.2.0\nauthors: ["])
+def test_register_warns_and_skips_on_malformed_bundled_cff(tmp_path, monkeypatch, content):
+    """Skip both missing CFF versions and invalid YAML in package resources."""
     cff_path = tmp_path / "CITATION.cff"
-    cff_path.write_text("title: Demo\n", encoding="utf-8")
+    cff_path.write_text(content, encoding="utf-8")
     monkeypatch.setattr(cffbanner, "files", lambda package: tmp_path)
 
     with pytest.warns(UserWarning, match="Could not parse citation information"):
