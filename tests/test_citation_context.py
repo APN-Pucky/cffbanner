@@ -99,7 +99,9 @@ def real_context():
         ("cff", "cff-version: 1.2.0"),
     ],
 )
-def test_real_conversions_are_produced_lazily(real_context, placeholder, expected_substring):
+def test_real_conversions_are_produced_lazily(
+    real_context, placeholder, expected_substring
+):
     assert placeholder not in real_context
 
     result = real_context[placeholder]

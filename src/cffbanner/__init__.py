@@ -6,21 +6,20 @@ from __future__ import annotations
 
 import argparse
 import atexit
+import os
+import sys
+import warnings
+from collections.abc import Callable
 from dataclasses import dataclass
 from email.utils import getaddresses
 from enum import Enum, auto
 from importlib.metadata import PackageNotFoundError, metadata
-import os
-import sys
-from typing import TextIO
-from types import ModuleType
 from importlib.resources import files
-import warnings
+from textwrap import fill
+from types import ModuleType
+from typing import TextIO
 
 import yaml
-from collections.abc import Callable
-from textwrap import fill
-
 from cffconvert import Citation
 from ruamel.yaml.error import YAMLError
 
@@ -32,9 +31,11 @@ Please cite this software:
 {apalike}
 """
 
+
 def simple_banner(citation: CitationContext) -> str:
     """A minimal example formatter function, equivalent to DEFAULT_BANNER_FORMAT."""
     return f"Please cite this software:\n\n{citation['apalike']}"
+
 
 @dataclass(frozen=True)
 class CustomBannerFormatter:
@@ -61,7 +62,7 @@ class CustomBannerFormatter:
 @dataclass(frozen=True, slots=True)
 class CitationBanner:
     banner: str
-    stream: TextIO | None = None # None is stderr too, but it may be redirected in course of programm running.
+    stream: TextIO | None = None  # Resolve stderr at display time.
 
     def show(self) -> None:
         print(
@@ -70,16 +71,17 @@ class CitationBanner:
         )
 
 
-
 class CitationMode(Enum):
     IMMEDIATE = auto()
     ATEXIT = auto()
     ARGPARSE = auto()
     NONE = auto()
 
+
 _registry: dict[CitationMode, dict[str, CitationBanner]] = {
     mode: {} for mode in CitationMode
 }
+
 
 class CitationContext(dict):
     def __init__(self, citation: Citation, **kwargs):
@@ -103,13 +105,13 @@ class CitationContext(dict):
 
 BannerFormatter = str | Callable[[CitationContext], str]
 
+
 def _citations_disabled() -> bool:
     """
     Check env var NO_CITATION if automatic citation prints should be avoided.
     """
-    return os.environ.get("NO_CITATION", "").lower() in {
-        "1", "true", "yes", "on"
-    }
+    return os.environ.get("NO_CITATION", "").lower() in {"1", "true", "yes", "on"}
+
 
 def show() -> None:
     if _citations_disabled():
@@ -117,12 +119,14 @@ def show() -> None:
     for citation in _registry[CitationMode.ATEXIT].values():
         citation.show()
 
+
 def register_atexit() -> None:
     global _atexit_registered
 
     if not _atexit_registered:
         atexit.register(show)
         _atexit_registered = True
+
 
 def generate_cff(package: str) -> str | None:
     """
@@ -135,9 +139,7 @@ def generate_cff(package: str) -> str | None:
 
     authors = [
         {"name": name or email}
-        for name, email in getaddresses(
-            meta.get_all("Author-email") or []
-        )
+        for name, email in getaddresses(meta.get_all("Author-email") or [])
         if name or email
     ]
 
@@ -167,14 +169,15 @@ def generate_cff(package: str) -> str | None:
 
     return yaml.safe_dump(cff, sort_keys=False)
 
+
 def register(
-        package: str | ModuleType,
-        citation_banner:str | None = None,
-        citation_cff_string:str | None = None,
-        citation_mode : CitationMode = CitationMode.NONE,
-        citation_cff_filename:str = "CITATION.cff",
-        citation_banner_format:BannerFormatter = DEFAULT_BANNER_FORMAT,
-        ) -> None:
+    package: str | ModuleType,
+    citation_banner: str | None = None,
+    citation_cff_string: str | None = None,
+    citation_mode: CitationMode = CitationMode.NONE,
+    citation_cff_filename: str = "CITATION.cff",
+    citation_banner_format: BannerFormatter = DEFAULT_BANNER_FORMAT,
+) -> None:
     name = package if isinstance(package, str) else package.__name__
 
     if citation_mode == CitationMode.ATEXIT and not _atexit_registered:
@@ -197,7 +200,7 @@ def register(
             if citation_cff_string is None:
                 warnings.warn(
                     f"No citation information found for {name!r}.",
-                stacklevel=2,
+                    stacklevel=2,
                 )
                 # Nothing could be discovered: skip registration rather than
                 # crash the host application.
@@ -218,15 +221,15 @@ def register(
         else:
             citation_banner = citation_banner_format(context)
 
-
     banner = CitationBanner(banner=citation_banner)
     _registry[citation_mode][name] = banner
     if citation_mode == CitationMode.IMMEDIATE and not _citations_disabled():
         banner.show()
 
+
 def unregister(
-    package: str | ModuleType | None = None, # None means unregister all
-    citation_mode : CitationMode | None = None, # None means unregister all
+    package: str | ModuleType | None = None,  # None means unregister all
+    citation_mode: CitationMode | None = None,  # None means unregister all
 ):
     if package is None:
         name = None
@@ -257,18 +260,20 @@ class CitationAction(argparse.Action):
         unregister()
         parser.exit()
 
+
 def register_argparse(
     parser: argparse.ArgumentParser,
-    package : str | ModuleType,
+    package: str | ModuleType,
     *citation_args,
     name_or_flags: tuple[str, ...] = ("--citation",),
     **citation_kwargs,
 ) -> None:
     if package is not None:
-        register(
+        # Let Python reject any caller-supplied citation_mode.
+        register(  # type: ignore[misc]
             package,
             *citation_args,
-            citation_mode = CitationMode.ARGPARSE,
+            citation_mode=CitationMode.ARGPARSE,
             **citation_kwargs,
         )
     parser.add_argument(

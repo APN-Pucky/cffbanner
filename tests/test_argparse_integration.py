@@ -65,7 +65,11 @@ def test_citation_flag_shows_every_argparse_registered_package(capsys):
     """Only one call should add the --citation flag; additional libraries just
     register with CitationMode.ARGPARSE to appear under the same flag."""
     parser = argparse.ArgumentParser()
-    cffbanner.register("one", citation_banner="Cite one.", citation_mode=cffbanner.CitationMode.ARGPARSE)
+    cffbanner.register(
+        "one",
+        citation_banner="Cite one.",
+        citation_mode=cffbanner.CitationMode.ARGPARSE,
+    )
     cffbanner.register_argparse(parser, "two", citation_banner="Cite two.")
 
     with pytest.raises(SystemExit):
@@ -80,7 +84,11 @@ def test_citation_flag_also_shows_passively_registered_packages(capsys):
     """--citation shows every registered banner, including passive (NONE-mode)
     registrations, not just ones registered through register_argparse."""
     parser = argparse.ArgumentParser()
-    cffbanner.register("passive", citation_banner="Passive banner.", citation_mode=cffbanner.CitationMode.NONE)
+    cffbanner.register(
+        "passive",
+        citation_banner="Passive banner.",
+        citation_mode=cffbanner.CitationMode.NONE,
+    )
     cffbanner.register_argparse(parser, "active", citation_banner="Active banner.")
 
     with pytest.raises(SystemExit):
@@ -97,7 +105,9 @@ def test_citation_flag_clears_the_registry_to_avoid_a_duplicate_atexit_banner():
     parser.exit() -> sys.exit()."""
     parser = argparse.ArgumentParser()
     cffbanner.register_argparse(parser, "demo", citation_banner="Cite demo.")
-    cffbanner.register("other", citation_banner="Other.", citation_mode=cffbanner.CitationMode.ATEXIT)
+    cffbanner.register(
+        "other", citation_banner="Other.", citation_mode=cffbanner.CitationMode.ATEXIT
+    )
 
     with pytest.raises(SystemExit):
         parser.parse_args(["--citation"])

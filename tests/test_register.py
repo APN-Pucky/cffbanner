@@ -35,7 +35,7 @@ def test_explicit_cff_string_is_formatted_with_default_format():
             "cff-version: 1.2.0\n"
             "message: Please cite this.\n"
             "title: Demo\n"
-            "version: \"1.0\"\n"
+            'version: "1.0"\n'
             "authors:\n"
             "  - family-names: Doe\n"
             "    given-names: Jane\n"
@@ -54,7 +54,7 @@ def test_custom_string_format():
             "cff-version: 1.2.0\n"
             "message: Please cite this.\n"
             "title: Demo\n"
-            "version: \"1.0\"\n"
+            'version: "1.0"\n'
             "authors:\n"
             "  - family-names: Doe\n"
             "    given-names: Jane\n"
@@ -77,7 +77,7 @@ def test_custom_callable_function_format():
             "cff-version: 1.2.0\n"
             "message: Please cite this.\n"
             "title: Demo\n"
-            "version: \"1.0\"\n"
+            'version: "1.0"\n'
             "authors:\n"
             "  - family-names: Doe\n"
             "    given-names: Jane\n"
@@ -96,7 +96,7 @@ def test_custom_callable_class_format():
             "cff-version: 1.2.0\n"
             "message: Please cite this.\n"
             "title: Demo\n"
-            "version: \"1.0\"\n"
+            'version: "1.0"\n'
             "authors:\n"
             "  - family-names: Doe\n"
             "    given-names: Jane\n"
@@ -146,9 +146,15 @@ def test_atexit_mode_registers_the_exit_hook_once():
 
 
 def test_show_only_displays_atexit_registrations(capsys):
-    cffbanner.register("a", citation_banner="A", citation_mode=cffbanner.CitationMode.NONE)
-    cffbanner.register("b", citation_banner="B", citation_mode=cffbanner.CitationMode.ATEXIT)
-    cffbanner.register("c", citation_banner="C", citation_mode=cffbanner.CitationMode.IMMEDIATE)
+    cffbanner.register(
+        "a", citation_banner="A", citation_mode=cffbanner.CitationMode.NONE
+    )
+    cffbanner.register(
+        "b", citation_banner="B", citation_mode=cffbanner.CitationMode.ATEXIT
+    )
+    cffbanner.register(
+        "c", citation_banner="C", citation_mode=cffbanner.CitationMode.IMMEDIATE
+    )
     capsys.readouterr()  # discard the immediate banner for "c"
 
     cffbanner.show()
@@ -175,7 +181,7 @@ def test_explicit_cff_string_overrides_bundled_resource():
             "cff-version: 1.2.0\n"
             "message: Please cite the override.\n"
             "title: Overridden Title\n"
-            "version: \"9.9.9\"\n"
+            'version: "9.9.9"\n'
             "authors:\n"
             "  - family-names: Smith\n"
             "    given-names: Alex\n"
@@ -188,7 +194,9 @@ def test_explicit_cff_string_overrides_bundled_resource():
     assert "Doe" not in banner  # the bundled fixture's author must not leak in.
 
 
-def test_falls_back_to_distribution_metadata_when_no_cff_is_bundled(monkeypatch, recwarn):
+def test_falls_back_to_distribution_metadata_when_no_cff_is_bundled(
+    monkeypatch, recwarn
+):
     from email.message import Message
 
     meta = Message()
@@ -229,9 +237,17 @@ def test_registering_the_same_package_under_different_modes_keeps_both():
 
 
 def test_unregister_filters_by_package_name_only():
-    cffbanner.register("pkg-one", citation_banner="1-none", citation_mode=cffbanner.CitationMode.NONE)
-    cffbanner.register("pkg-one", citation_banner="1-immediate", citation_mode=cffbanner.CitationMode.IMMEDIATE)
-    cffbanner.register("pkg-two", citation_banner="2-none", citation_mode=cffbanner.CitationMode.NONE)
+    cffbanner.register(
+        "pkg-one", citation_banner="1-none", citation_mode=cffbanner.CitationMode.NONE
+    )
+    cffbanner.register(
+        "pkg-one",
+        citation_banner="1-immediate",
+        citation_mode=cffbanner.CitationMode.IMMEDIATE,
+    )
+    cffbanner.register(
+        "pkg-two", citation_banner="2-none", citation_mode=cffbanner.CitationMode.NONE
+    )
 
     cffbanner.unregister("pkg-one")
 
@@ -241,8 +257,12 @@ def test_unregister_filters_by_package_name_only():
 
 
 def test_unregister_filters_by_mode_only():
-    cffbanner.register("pkg-one", citation_banner="1", citation_mode=cffbanner.CitationMode.NONE)
-    cffbanner.register("pkg-two", citation_banner="2", citation_mode=cffbanner.CitationMode.IMMEDIATE)
+    cffbanner.register(
+        "pkg-one", citation_banner="1", citation_mode=cffbanner.CitationMode.NONE
+    )
+    cffbanner.register(
+        "pkg-two", citation_banner="2", citation_mode=cffbanner.CitationMode.IMMEDIATE
+    )
 
     cffbanner.unregister(None, cffbanner.CitationMode.NONE)
 
@@ -251,9 +271,17 @@ def test_unregister_filters_by_mode_only():
 
 
 def test_unregister_filters_by_name_and_mode():
-    cffbanner.register("pkg-one", citation_banner="1-none", citation_mode=cffbanner.CitationMode.NONE)
-    cffbanner.register("pkg-one", citation_banner="1-immediate", citation_mode=cffbanner.CitationMode.IMMEDIATE)
-    cffbanner.register("pkg-two", citation_banner="2-none", citation_mode=cffbanner.CitationMode.NONE)
+    cffbanner.register(
+        "pkg-one", citation_banner="1-none", citation_mode=cffbanner.CitationMode.NONE
+    )
+    cffbanner.register(
+        "pkg-one",
+        citation_banner="1-immediate",
+        citation_mode=cffbanner.CitationMode.IMMEDIATE,
+    )
+    cffbanner.register(
+        "pkg-two", citation_banner="2-none", citation_mode=cffbanner.CitationMode.NONE
+    )
 
     cffbanner.unregister("pkg-one", cffbanner.CitationMode.NONE)
 
@@ -264,7 +292,9 @@ def test_unregister_filters_by_name_and_mode():
 
 def test_unregister_with_no_filters_clears_everything():
     cffbanner.register("pkg-one", citation_banner="1")
-    cffbanner.register("pkg-two", citation_banner="2", citation_mode=cffbanner.CitationMode.IMMEDIATE)
+    cffbanner.register(
+        "pkg-two", citation_banner="2", citation_mode=cffbanner.CitationMode.IMMEDIATE
+    )
 
     cffbanner.unregister(None, None)
 
@@ -299,7 +329,9 @@ def test_register_warns_and_skips_on_malformed_cff_content():
 
 
 @pytest.mark.parametrize("content", ["title: Demo\n", "cff-version: 1.2.0\nauthors: ["])
-def test_register_warns_and_skips_on_malformed_bundled_cff(tmp_path, monkeypatch, content):
+def test_register_warns_and_skips_on_malformed_bundled_cff(
+    tmp_path, monkeypatch, content
+):
     """Skip both missing CFF versions and invalid YAML in package resources."""
     cff_path = tmp_path / "CITATION.cff"
     cff_path.write_text(content, encoding="utf-8")
@@ -314,6 +346,7 @@ def test_register_warns_and_skips_on_malformed_bundled_cff(tmp_path, monkeypatch
 def test_register_treats_an_unimportable_package_as_not_found(monkeypatch):
     """If files(package) can't even resolve the package, that should be treated
     like "no bundled CITATION.cff" rather than propagating the lookup error."""
+
     def raise_not_found(package):
         raise ModuleNotFoundError(package)
 

@@ -39,7 +39,7 @@ def test_builds_cff_from_author_email_header(monkeypatch):
     meta = make_metadata(
         Name="demo",
         Version="1.0.0",
-        **{"Author_email": ["Jane Doe <jane@example.com>"]},
+        Author_email=["Jane Doe <jane@example.com>"],
     )
     monkeypatch.setattr(cffbanner, "metadata", lambda name: meta)
 
@@ -76,7 +76,8 @@ def test_includes_optional_fields_when_present(monkeypatch):
         Version="1.0.0",
         Author="Jane Doe",
         Summary="A demo package.",
-        **{"Home_page": "https://example.com/demo", "License_Expression": "MIT"},
+        Home_page="https://example.com/demo",
+        License_Expression="MIT",
     )
     monkeypatch.setattr(cffbanner, "metadata", lambda name: meta)
 
