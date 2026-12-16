@@ -7,7 +7,7 @@ name = "cffbanner"
 dynamic = ["version"]
 description = ''
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 license = "MIT"
 keywords = []
 authors = [
@@ -16,11 +16,11 @@ authors = [
 classifiers = [
   "Development Status :: 4 - Beta",
   "Programming Language :: Python",
-  "Programming Language :: Python :: 3.8",
-  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: Implementation :: CPython",
   "Programming Language :: Python :: Implementation :: PyPy",
 ]
@@ -28,20 +28,45 @@ dependencies = [
   "cffconvert"
 ]
 
+[project.optional-dependencies]
+test = [
+  "pytest",
+]
+
 [project.urls]
-Documentation = "https://github.com/Alexander Puck Neuwirth/cffbanner#readme"
-Issues = "https://github.com/Alexander Puck Neuwirth/cffbanner/issues"
-Source = "https://github.com/Alexander Puck Neuwirth/cffbanner"
+Documentation = "https://github.com/APN-Pucky/cffbanner#readme"
+Issues = "https://github.com/APN-Pucky/cffbanner/issues"
+Source = "https://github.com/APN-Pucky/cffbanner"
 
 [tool.hatch.version]
 path = "src/cffbanner/__about__.py"
 
+[tool.hatch.envs.default]
+extra-dependencies = [
+  "pytest",
+]
+[tool.hatch.envs.default.scripts]
+test = "pytest {args:tests}"
+
 [tool.hatch.envs.types]
 extra-dependencies = [
   "mypy>=1.0.0",
+  "types-PyYAML",
 ]
 [tool.hatch.envs.types.scripts]
 check = "mypy --install-types --non-interactive {args:src/cffbanner tests}"
+
+[tool.mypy]
+mypy_path = "tests/fixtures"
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = "cffconvert.*"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests/fixtures"]
 
 [tool.coverage.run]
 source_pkgs = ["cffbanner", "tests"]
