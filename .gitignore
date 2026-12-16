@@ -1,4 +1,3 @@
-src/pylhe/_version.py
 MANIFEST
 build
 dist
@@ -21,20 +20,13 @@ coverage*
 *.swp
 *.map
 .idea/
-config.rst
 
 /.project
 /.pydevproject
 
-# pytest
+# pytest / mypy / ruff
 .pytest_cache
+.mypy_cache
+.ruff_cache
 htmlcov
 .benchmarks
-
-docs/source/_autosummary
-docs/source/examples/*.lhe
-docs/source/examples/*.lhe.gz
-docs/source/examples/*.parquet
-
-paper/paper.pdf
-paper/jats

@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MIT
 
+from __future__ import annotations
+
 import argparse
 import atexit
 from dataclasses import dataclass
@@ -9,7 +11,7 @@ from email.utils import getaddresses
 from enum import Enum, auto
 from importlib.metadata import PackageNotFoundError, metadata
 import sys
-from typing import Optional, TextIO
+from typing import TextIO
 from types import ModuleType
 from importlib.resources import files
 import warnings
@@ -192,13 +194,13 @@ def register(
         banner.show()
 
 def unregister(
-    package: str | ModuleType | None , # None means unregister all
+    package: str | ModuleType | None = None, # None means unregister all
     citation_mode : CitationMode | None = None, # None means unregister all
 ):
     if package is None:
-        name = package if isinstance(package, str) else package.__name__
-    else:
         name = None
+    else:
+        name = package if isinstance(package, str) else package.__name__
 
     _registry[:] = [
         banner for banner in _registry
@@ -220,8 +222,8 @@ class CitationAction(argparse.Action):
 
     def __call__(self, parser, namespace, values, option_string=None):
         for citation in _registry:
-            if citation.mode == CitationMode.ARGPARSE:
-                citation.show()
+            citation.show()
+        unregister()
         parser.exit()
 
 def register_argparse(
