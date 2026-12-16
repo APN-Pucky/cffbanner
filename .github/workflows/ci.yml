@@ -1,0 +1,71 @@
+name: CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  # Run daily at 0:01 UTC
+  schedule:
+  - cron:  '1 0 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ matrix.python-version }}
+        allow-prereleases: true
+
+    - uses: astral-sh/setup-uv@v10.4.2
+
+    - name: Install dependencies
+      run: |
+        uv pip install --system '.[test]'
+        uv pip list
+
+    - name: Test with pytest
+      run: |
+        pytest -r sx tests/
+
+  lint:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.12'
+
+    - uses: astral-sh/setup-uv@v10.4.2
+
+    - name: Install dependencies
+      run: |
+        uv pip install --system '.[test]' mypy types-PyYAML ruff
+
+    - name: Lint with ruff
+      run: ruff check src tests
+
+    - name: Type check with mypy
+      run: mypy src/cffbanner tests
