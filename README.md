@@ -115,4 +115,14 @@ args = parser.parse_args()
 Replace `my_package` with your package’s import name. Running with
 `--citation` prints all registered citations to stderr and exits.
 
+## Run tests offline
+
+The full suite runs without internet access. Remote discovery tests use
+mock HTTP responses, so no tests need to be skipped in a network sandbox.
+To avoid unrelated pytest plugins that open sockets during startup, run
+
+```sh
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest
+```
+
 [MIT license](https://spdx.org/licenses/MIT.html)
