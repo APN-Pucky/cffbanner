@@ -3,47 +3,40 @@
 Show users how to cite your Python package using its
 [`CITATION.cff`](https://citation-file-format.github.io/).
 
+With immediate banners enabled in `pylhe`, users see its preferred citation
+as soon as they import it.
+
+```pycon
+>>> import pylhe
+Please cite the following works when using this software.
+
+Neuwirth A.P., Feickert M., Heinrich L., Rodrigues E. (2026). pylhe: A Lightweight
+Python interface to Les Houches Event files. Journal of Open Source Software,
+11(126), 11128. DOI: 10.21105/joss.11128
+URL: https://joss.theoj.org/papers/10.21105/joss.11128
+```
+
+## Show a citation on import
+
+Install cffbanner and add it to your package’s dependencies.
+
 ```sh
 pip install cffbanner
 ```
 
-## Look up a citation
-
-```sh
-cffbanner --citation
-cffbanner pylhe
-```
-
-The first command shows cffbanner’s own citation. The second imports
-`pylhe` and prints its registered banner to stderr. If the package hasn't
-registered a banner, cffbanner uses the discovery order below. Use a trusted
-package name since importing it runs its initialization code.
-
-You can also run `python -m cffbanner` with the same arguments. Importing
-cffbanner alone leaves the registry empty.
-
-### Export a citation
-
-```sh
-cffbanner pylhe --bibtex > pylhe.bib
-cffbanner --format=ris pylhe > pylhe.ris
-cffbanner --citation --format=bibtex
-```
-
-`--bibtex` is shorthand for `--format=bibtex`. Both write only the software
-record’s BibTeX entry to stdout. The package name is the citation key,
-so you can use `\cite{pylhe}` in LaTeX. Use `--format=preferred` for the preferred
-work as plain text. Other export formats are `apalike`, `cff`, `endnote`,
-and `ris`. Exports use the underlying citation data even when a package
-provides a custom banner. If no data is available, the command exits with
-an error and leaves stdout empty.
-
-`--format=default` preserves the usual banner on stderr.
-
-## Include a citation in your package
-
 Include `CITATION.cff` beside your package’s `__init__.py` in the wheel.
 This lets users cite your package offline.
+
+Add these lines to `__init__.py` to print the banner to stderr on first import.
+
+```python
+from cffbanner import CitationMode, register
+
+register(__name__, citation_mode=CitationMode.IMMEDIATE)
+```
+
+Use `CitationMode.ATEXIT` to print when Python exits. Omit `citation_mode`
+to register silently. For BibTeX output, pass `citation_banner_format="{bibtex}"`.
 
 ## What the banner shows
 
@@ -85,23 +78,45 @@ rejects redirects, and accepts at most 256 KiB. Failed and successful lookups
 are cached per repository and version for the life of the process.
 
 Set `NO_CITATION=1` to disable automatic banners and all remote lookups.
-Explicit requests such as `cffbanner pylhe` and `--citation` still use local
-files, supplied data, and installed metadata.
+Explicit citation requests still use local files, supplied data, and
+installed metadata.
 
-## Show a citation at exit
+## Command-line tools
 
-Add this to `__init__.py` to print the citation to stderr when Python exits.
+### Look up a citation
 
-```python
-from cffbanner import CitationMode, register
-
-register(__name__, citation_mode=CitationMode.ATEXIT)
+```sh
+cffbanner --citation
+cffbanner pylhe
 ```
 
-Use `CitationMode.IMMEDIATE` to print on registration. Omit `citation_mode`
-to register silently. For BibTeX output, pass `citation_banner_format="{bibtex}"`.
+The first command shows cffbanner’s own citation. The second imports
+`pylhe` and prints its registered banner to stderr. If the package hasn't
+registered a banner, cffbanner uses the discovery order above. Use a trusted
+package name since importing it runs its initialization code.
 
-## Add a CLI flag
+You can also run `python -m cffbanner` with the same arguments. Importing
+cffbanner alone leaves the registry empty.
+
+### Export a citation
+
+```sh
+cffbanner pylhe --bibtex > pylhe.bib
+cffbanner --format=ris pylhe > pylhe.ris
+cffbanner --citation --format=bibtex
+```
+
+`--bibtex` is shorthand for `--format=bibtex`. Both write only the software
+record’s BibTeX entry to stdout. The package name is the citation key,
+so you can use `\cite{pylhe}` in LaTeX. Use `--format=preferred` for the preferred
+work as plain text. Other export formats are `apalike`, `cff`, `endnote`,
+and `ris`. Exports use the underlying citation data even when a package
+provides a custom banner. If no data is available, the command exits with
+an error and leaves stdout empty.
+
+`--format=default` preserves the usual banner on stderr.
+
+### Add a CLI flag
 
 ```python
 import argparse
