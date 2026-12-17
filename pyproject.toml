@@ -26,7 +26,7 @@ classifiers = [
 ]
 dependencies = [
   "cffconvert",
-  "ruamel.yaml",
+  "PyYAML",
 ]
 
 [project.optional-dependencies]
