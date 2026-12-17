@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 import io
+from unittest.mock import Mock
 
 import pkg_with_cff
 import pkg_without_cff
@@ -43,7 +44,7 @@ def test_explicit_cff_string_is_formatted_with_default_format():
     )
 
     banner = registered("demo")
-    assert "Please cite this software:" in banner
+    assert banner.startswith("Please cite this.\n\n")
     assert "Doe" in banner
 
 
@@ -310,52 +311,92 @@ def test_citation_banner_dataclass_supports_an_arbitrary_stream():
     assert stream.getvalue() == "Please cite.\n"
 
 
-def test_register_warns_and_skips_when_nothing_can_be_discovered():
-    """A package with no bundled CITATION.cff and no usable distribution
-    metadata at all should warn and skip registration, not crash the caller."""
+@pytest.mark.parametrize("mode", [NONE, ATEXIT, cffbanner.CitationMode.ARGPARSE])
+def test_bundled_cff_is_loaded_and_formatted_once_on_demand(monkeypatch, mode):
+    files = Mock(wraps=cffbanner.files)
+    formatter = Mock(return_value="Custom citation")
+    monkeypatch.setattr(cffbanner, "files", files)
+    cffbanner.register(
+        pkg_with_cff, citation_mode=mode, citation_banner_format=formatter
+    )
+    files.assert_not_called()
+    formatter.assert_not_called()
+
+    assert registered("pkg_with_cff", mode) == "Custom citation"
+    assert registered("pkg_with_cff", mode) == "Custom citation"
+    files.assert_called_once_with(pkg_with_cff)
+    formatter.assert_called_once()
+
+
+def test_unused_registrations_do_no_work(monkeypatch):
+    metadata = Mock()
+    files = Mock()
+    parse = Mock()
+    monkeypatch.setattr(cffbanner, "files", files)
+    monkeypatch.setattr(cffbanner, "metadata", metadata)
+    monkeypatch.setattr(cffbanner, "_format_cff", parse)
+    cffbanner.register("unused")
+    cffbanner.register("demo", citation_cff_string="title: Demo")
+    cffbanner.register("demo", citation_banner="Replacement")
+    assert registered("demo") == "Replacement"
+    cffbanner.unregister()
+    files.assert_not_called()
+    metadata.assert_not_called()
+    parse.assert_not_called()
+
+
+def test_callable_banner_is_lazy_and_cached(capsys):
+    load = Mock(return_value="Custom banner")
+    cffbanner.register("demo", citation_banner=load, citation_mode=ATEXIT)
+    load.assert_not_called()
+    cffbanner.show()
+    cffbanner.show()
+    load.assert_called_once_with()
+    assert capsys.readouterr().err == "Custom banner\nCustom banner\n"
+
+
+def test_failed_loader_is_cached_and_skipped(capsys):
+    load = Mock(side_effect=RuntimeError("unavailable"))
+    cffbanner.register("demo", citation_banner=load, citation_mode=ATEXIT)
+    with pytest.warns(UserWarning, match="Could not load citation banner"):
+        cffbanner.show()
+    cffbanner.show()
+    load.assert_called_once_with()
+    assert not capsys.readouterr().err
+
+
+def test_missing_citation_warns_once_on_display(capsys, recwarn):
+    cffbanner.register("sys")
+    banner = cffbanner._registry[NONE]["sys"]
+    assert not recwarn
     with pytest.warns(UserWarning, match="No citation information found"):
-        cffbanner.register("sys")
+        banner.show()
+    banner.show()
+    assert not recwarn
+    assert not capsys.readouterr().err
 
-    assert cffbanner._registry[NONE] == {}
 
-
-def test_register_warns_and_skips_on_malformed_cff_content():
-    """A CFF string missing the required cff-version key should warn and skip
-    registration, not propagate cffconvert's ValueError."""
+def test_malformed_cff_string_warns_on_first_access(recwarn):
+    cffbanner.register("demo", citation_cff_string="title: Demo\n")
+    assert not recwarn
     with pytest.warns(UserWarning, match="Could not parse citation information"):
-        cffbanner.register("demo", citation_cff_string="title: Demo\n")
-
-    assert cffbanner._registry[NONE] == {}
+        assert registered("demo") == ""
 
 
 @pytest.mark.parametrize("content", ["title: Demo\n", "cff-version: 1.2.0\nauthors: ["])
-def test_register_warns_and_skips_on_malformed_bundled_cff(
-    tmp_path, monkeypatch, content
-):
-    """Skip both missing CFF versions and invalid YAML in package resources."""
-    cff_path = tmp_path / "CITATION.cff"
-    cff_path.write_text(content, encoding="utf-8")
+def test_malformed_bundled_cff_warns_on_first_access(tmp_path, monkeypatch, content):
     monkeypatch.setattr(cffbanner, "files", lambda package: tmp_path)
-
+    cffbanner.register("broken_cff_pkg")
+    (tmp_path / "CITATION.cff").write_text(content, encoding="utf-8")
     with pytest.warns(UserWarning, match="Could not parse citation information"):
-        cffbanner.register("broken_cff_pkg")
-
-    assert cffbanner._registry[NONE] == {}
+        assert registered("broken_cff_pkg") == ""
 
 
-def test_register_treats_an_unimportable_package_as_not_found(monkeypatch):
-    """If files(package) can't even resolve the package, that should be treated
-    like "no bundled CITATION.cff" rather than propagating the lookup error."""
-
-    def raise_not_found(package):
-        raise ModuleNotFoundError(package)
-
-    monkeypatch.setattr(cffbanner, "files", raise_not_found)
-
+def test_unimportable_package_is_treated_as_not_found(monkeypatch):
+    monkeypatch.setattr(cffbanner, "files", Mock(side_effect=ModuleNotFoundError))
+    cffbanner.register("sys")
     with pytest.warns(UserWarning, match="No citation information found"):
-        cffbanner.register("sys")
-
-    assert cffbanner._registry[NONE] == {}
+        assert registered("sys") == ""
 
 
 def test_metadata_fallback_works_for_a_module_object(monkeypatch, recwarn):

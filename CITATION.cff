@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you wish to cite this software, please use these metadata."
+type: software
+title: cffbanner
+
+authors:
+  - family-names: Neuwirth
+    given-names: Alexander Puck
+    orcid: "https://orcid.org/0000-0002-2484-1328"

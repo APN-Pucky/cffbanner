@@ -29,6 +29,9 @@ dependencies = [
   "PyYAML",
 ]
 
+[project.scripts]
+cffbanner = "cffbanner.__main__:main"
+
 [project.optional-dependencies]
 test = [
   "pytest",

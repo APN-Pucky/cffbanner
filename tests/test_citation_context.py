@@ -90,7 +90,7 @@ def real_context():
     ("placeholder", "expected_substring"),
     [
         ("apalike", "Example Package"),
-        ("bibtex", "@misc"),
+        ("bibtex", "@misc{Example-Package,"),
         ("ris", "TY  - GEN"),
         ("endnote", "%T Example Package"),
         ("codemeta", '"@type": "SoftwareSourceCode"'),
@@ -114,3 +114,45 @@ def test_format_map_renders_a_banner_template(real_context):
     rendered = "Please cite:\n{apalike}".format_map(real_context)
 
     assert "Example Package" in rendered
+
+
+def test_default_prefers_paper_and_preserves_software_placeholders():
+    text = (
+        SAMPLE_CFF
+        + """\
+preferred-citation:
+  type: article
+  title: The paper
+  authors:
+    - family-names: Smith
+      given-names: Alex
+  date-published: 2026-10-06
+  journal: Journal of Open Source Software
+  volume: 11
+  issue: 126
+  start: 11128
+  doi: 10.21105/joss.11128
+"""
+    )
+    context = cffbanner.CitationContext(Citation(text))
+    banner = cffbanner.DEFAULT_BANNER_FORMAT.format_map(context)
+    assert banner.startswith("If you use this software, please cite it as below.\n\n")
+    assert "Smith A. (2026). The paper" in banner
+    assert "Journal of Open Source Software, 11(126), 11128" in banner
+    assert "10.21105/joss.11128" in banner
+    assert "Example Package" not in banner
+    assert "10.5281" not in banner
+    assert cffbanner.simple_banner(context) == banner
+    assert "Example Package" in context["apalike"]
+    assert "Example Package" in context["bibtex"]
+
+
+def test_default_without_message_or_usable_preferred_work():
+    text = "\n".join(
+        line for line in SAMPLE_CFF.splitlines() if not line.startswith("message:")
+    )
+    context = cffbanner.CitationContext(Citation(text + "\npreferred-citation: {}\n"))
+    assert (
+        cffbanner.simple_banner(context)
+        == f"Please cite this software:\n\n{context['apalike']}"
+    )
