@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
@@ -43,7 +43,7 @@ Issues = "https://github.com/APN-Pucky/cffbanner/issues"
 Source = "https://github.com/APN-Pucky/cffbanner"
 
 [tool.hatch.version]
-path = "src/cffbanner/__about__.py"
+source = "vcs"
 
 [tool.hatch.envs.default]
 extra-dependencies = [
